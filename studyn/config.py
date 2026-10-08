@@ -37,8 +37,8 @@ class AddonConfig:
     @classmethod
     def from_dict(cls, raw: Dict[str, Any]) -> "AddonConfig":
         sync_days = _bounded_int(raw.get("sync_days"), 31, 1, 365)
-        initial_days = _bounded_int(raw.get("initial_sync_days"), 365, sync_days, 3650)
-        max_days = _bounded_int(raw.get("max_sync_days"), 730, initial_days, 3650)
+        initial_days = _bounded_int(raw.get("initial_sync_days"), 365, sync_days, 730)
+        max_days = _bounded_int(raw.get("max_sync_days"), 730, initial_days, 730)
         return cls(
             api_base_url=str(
                 raw.get("api_base_url") or "https://studyn.org/api/v1/anki"
@@ -47,9 +47,8 @@ class AddonConfig:
             automatic_sync=bool(raw.get("automatic_sync", True)),
             automatic_updates=bool(raw.get("automatic_updates", False)),
             check_for_updates=bool(raw.get("check_for_updates", True)),
-            day_starts_at_hour=_bounded_int(
-                raw.get("day_starts_at_hour"), 4, 0, 23
-            ),
+            # Retained for old config files; Studyn uses calendar days.
+            day_starts_at_hour=0,
             initial_sync_days=initial_days,
             max_sync_days=max_days,
             request_timeout_seconds=_bounded_int(

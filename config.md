@@ -14,9 +14,11 @@
 - `check_for_updates`: checks the official GitHub repository for new releases
   and displays a notification when one is available. It must remain enabled
   for automatic installation checks to run.
-- `day_starts_at_hour`: hour at which a new study day begins.
+- `day_starts_at_hour`: legacy option, ignored since 0.4.1. Studyn days always
+  begin at local midnight, independently of Anki’s study-day rollover.
 - `initial_sync_days`: number of days sent during the first sync.
-- `max_sync_days`: maximum recovery range after an offline period.
+- `max_sync_days`: maximum recovery range after an offline period or a timezone/
+  schema change, up to 730 days.
 - `request_timeout_seconds`: timeout for HTTPS requests.
 - `sync_days`: range resent during regular syncs.
 - `sync_debounce_seconds`: idle time after a review before syncing.

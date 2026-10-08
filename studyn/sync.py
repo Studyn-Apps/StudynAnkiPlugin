@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
 from typing import Any, Callable, Optional
 
 from aqt import mw
@@ -15,6 +14,8 @@ from .i18n import Translator
 from .models import StatsSnapshot, SyncResult
 from .stats import collect_snapshot
 from .storage import LocalStorage
+from .sync_policy import effective_sync_days
+from .version import SCHEMA_VERSION
 
 
 class SyncManager:
@@ -116,17 +117,7 @@ class SyncManager:
     def _effective_sync_days(
         self, profile: dict[str, Any], config: AddonConfig
     ) -> int:
-        last_sync = profile.get("lastSyncAt")
-        if not last_sync:
-            return config.initial_sync_days
-        try:
-            parsed = datetime.fromisoformat(str(last_sync).replace("Z", "+00:00"))
-            if parsed.tzinfo is None:
-                parsed = parsed.replace(tzinfo=timezone.utc)
-            offline_days = max(0, (datetime.now(timezone.utc) - parsed).days + 2)
-        except (TypeError, ValueError):
-            offline_days = config.sync_days
-        return min(config.max_sync_days, max(config.sync_days, offline_days))
+        return effective_sync_days(profile, config)
 
     def _upload(
         self,
@@ -154,14 +145,14 @@ class SyncManager:
                 day_starts_at_hour=config.day_starts_at_hour,
                 anki_version=self._anki_version,
             ),
-            success=lambda result: self._finish_success(profile_key, result),
+            success=lambda result: self._finish_success(profile_key, result, snapshot.time_zone),
         )
         operation.failure(
             lambda error: self._finish_error(profile_key, error, "sync.upload_failed")
         ).without_collection().run_in_background()
 
-    def _finish_success(self, profile_key: str, result: SyncResult) -> None:
-        self._storage.set_sync_success(profile_key, result.synced_at)
+    def _finish_success(self, profile_key: str, result: SyncResult, time_zone: str) -> None:
+        self._storage.set_sync_success(profile_key, result.synced_at, SCHEMA_VERSION, time_zone)
         if self._manual_request:
             tooltip(
                 self._tr("sync.success", days=result.accepted_days),

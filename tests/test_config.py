@@ -13,7 +13,7 @@ class ConfigTests(unittest.TestCase):
                 "max_sync_days": 3,
             }
         )
-        self.assertEqual(config.day_starts_at_hour, 23)
+        self.assertEqual(config.day_starts_at_hour, 0)
         self.assertEqual(config.sync_days, 1)
         self.assertGreaterEqual(config.initial_sync_days, config.sync_days)
         self.assertGreaterEqual(config.max_sync_days, config.initial_sync_days)

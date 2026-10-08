@@ -112,10 +112,16 @@ class LocalStorage:
         data["profiles"][profile_key] = profile
         self._write(data)
 
-    def set_sync_success(self, profile_key: str, synced_at: str) -> None:
+    def set_sync_success(
+        self, profile_key: str, synced_at: str,
+        schema_version: int | None = None, time_zone: str | None = None,
+    ) -> None:
         data = self._read()
         profile = data["profiles"].setdefault(profile_key, {})
         profile["lastSyncAt"] = synced_at
+        if schema_version is not None:
+            profile["statsSchemaVersion"] = schema_version
+            profile["statsTimeZone"] = time_zone
         profile["lastError"] = None
         self._write(data)
 

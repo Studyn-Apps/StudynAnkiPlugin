@@ -76,6 +76,10 @@ class ApiTests(unittest.TestCase):
             current_streak=1,
             lifetime_reviews=1,
             lifetime_review_time_ms=2000,
+            time_zone="America/Sao_Paulo",
+            review_range_start_ms=1786053600000,
+            review_range_end_ms=1786399200000,
+            review_timestamps=[1786390000000],
         )
         client.sync("token", snapshot, "sync-id", 4, "25.09")
         payload = client.last_request[2]
@@ -83,6 +87,10 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn("deck", serialized)
         self.assertNotIn("question", serialized)
         self.assertEqual(client.last_request[3], "token")
+        self.assertEqual(payload["schemaVersion"], 2)
+        self.assertEqual(payload["dayStartsAtHour"], 0)
+        self.assertEqual(payload["timeZone"], "America/Sao_Paulo")
+        self.assertEqual(payload["reviewTimeline"]["reviews"], [1786390000000])
 
     def test_real_http_round_trip_against_mock_api(self) -> None:
         PAIRINGS.clear()
@@ -104,6 +112,10 @@ class ApiTests(unittest.TestCase):
                 current_streak=1,
                 lifetime_reviews=1,
                 lifetime_review_time_ms=1000,
+                time_zone="America/Sao_Paulo",
+                review_range_start_ms=1786053600000,
+                review_range_end_ms=1786399200000,
+                review_timestamps=[1786390000000],
             )
             result = client.sync(TOKEN, snapshot, "sync-id", 4, "test")
             self.assertEqual(result.accepted_days, 1)

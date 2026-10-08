@@ -19,6 +19,8 @@ class FakeDb:
     def all(self, query, *_args):
         if "SELECT id, ease, time" in query:
             return self.rows
+        if "SELECT id FROM" in query:
+            return [(row[0],) for row in self.rows]
         if "SELECT DISTINCT" in query:
             return [(day,) for day in self.streak_days]
         raise AssertionError(query)

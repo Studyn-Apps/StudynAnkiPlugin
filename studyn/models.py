@@ -40,9 +40,19 @@ class StatsSnapshot:
     current_streak: int
     lifetime_reviews: int
     lifetime_review_time_ms: int
+    time_zone: str
+    review_range_start_ms: int
+    review_range_end_ms: int
+    review_timestamps: List[int]
 
     def to_payload(self) -> Dict[str, Any]:
         return {
+            "timeZone": self.time_zone,
+            "reviewTimeline": {
+                "start": self.review_range_start_ms,
+                "end": self.review_range_end_ms,
+                "reviews": self.review_timestamps,
+            },
             "range": {"start": self.range_start, "end": self.range_end},
             "days": [day.to_payload() for day in self.days],
             "summary": {

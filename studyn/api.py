@@ -191,8 +191,10 @@ class ApiClient:
         payload = {
             "schemaVersion": SCHEMA_VERSION,
             "syncId": sync_id,
-            "collectedAt": datetime.now(timezone.utc).isoformat(),
-            "dayStartsAtHour": day_starts_at_hour,
+            "collectedAt": datetime.fromtimestamp(
+                snapshot.review_range_end_ms / 1000, timezone.utc
+            ).isoformat(),
+            "dayStartsAtHour": 0,
             "addonVersion": ADDON_VERSION,
             "ankiVersion": anki_version,
             **snapshot.to_payload(),

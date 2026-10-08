@@ -5,6 +5,21 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-10-08
+
+### Fixed
+
+- Reviews before 4am now belong to the current local calendar day in Studyn.
+- Sync protocol v2 sends the OS timezone and the last four days of UTC review
+  instants so Discord missions can count the guild's day and late syncs exactly.
+- Upgrading or changing timezone rebuilds the supported history (up to 730 days).
+- Snapshot collection timestamps and recovery bounds now match the API contract.
+
+### Changed
+
+- `day_starts_at_hour` is retained for compatibility but always resolves to 0.
+- Daily totals and recent review times remain independent of interface language.
+
 ## [0.4.0] - 2026-08-13
 
 ### Added

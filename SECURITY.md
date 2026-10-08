@@ -1,7 +1,7 @@
 # Security Policy
 
 Studyn Anki Sync handles a device authorization token and aggregate study
-statistics. Protecting those credentials and ensuring that card content never
+statistics, timezone metadata, and recent review timestamps. Protecting those credentials and ensuring that card content never
 leaves Anki are security requirements of this project.
 
 ## Supported versions
@@ -52,7 +52,7 @@ details.
 
 The add-on is expected to:
 
-- send only aggregate review statistics defined in
+- send only study totals, timezone metadata, and recent review timestamps defined in
   [docs/API_CONTRACT.md](docs/API_CONTRACT.md);
 - require HTTPS except when connecting to `localhost` or `127.0.0.1`;
 - keep authorization tokens inside `user_files/credentials.json`;

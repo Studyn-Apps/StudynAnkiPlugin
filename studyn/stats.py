@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any, DefaultDict, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from .models import DailyStats, StatsSnapshot
+from .temporal import local_time_zone
 
 
 ReviewRow = Tuple[int, int, int]
@@ -96,7 +97,10 @@ def collect_snapshot(
     if day_starts_at_hour < 0 or day_starts_at_hour > 23:
         raise ValueError("day_starts_at_hour must be between 0 and 23")
 
-    last_day = current_study_day(day_starts_at_hour, now)
+    # Studyn days start at midnight, even for profiles with the legacy 4h setting.
+    day_starts_at_hour = 0
+    local_now = now.astimezone() if now is not None else datetime.now().astimezone()
+    last_day = current_study_day(0, local_now)
     first_day = last_day - timedelta(days=days - 1)
     start_ms = _range_start_ms(first_day, day_starts_at_hour)
 
@@ -133,7 +137,21 @@ def collect_snapshot(
         """
     ) or (0, 0)
 
+    # Exact UTC instants let missions use the guild's day, independently of the
+    # add-on's local calendar. Four days cover yesterday's claim window even
+    # across the full -12h/+14h timezone spread. No card IDs/content are sent.
+    timeline_end = int(local_now.timestamp() * 1000)
+    timeline_start = timeline_end - 4 * 86_400_000
+    timeline_rows = col.db.all(
+        "SELECT id FROM revlog WHERE id >= ? AND id <= ? AND ease > 0 ORDER BY id ASC",
+        timeline_start, timeline_end,
+    )
+
     return StatsSnapshot(
+        time_zone=local_time_zone(local_now),
+        review_range_start_ms=timeline_start,
+        review_range_end_ms=timeline_end,
+        review_timestamps=sorted({int(row[0]) for row in timeline_rows}),
         range_start=first_day.isoformat(),
         range_end=last_day.isoformat(),
         days=daily,

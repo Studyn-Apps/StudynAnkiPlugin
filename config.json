@@ -4,7 +4,7 @@
   "automatic_sync": true,
   "automatic_updates": false,
   "check_for_updates": true,
-  "day_starts_at_hour": 4,
+  "day_starts_at_hour": 0,
   "initial_sync_days": 365,
   "max_sync_days": 730,
   "request_timeout_seconds": 15,

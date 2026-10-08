@@ -41,7 +41,7 @@ seus cartões.
 
 ## Privacidade desde a concepção
 
-Somente estatísticas agregadas de estudo são enviadas ao Studyn. O add-on
+Totais de estudo, o fuso do computador e horários das revisões recentes são enviados ao Studyn. O add-on
 **nunca envia**:
 
 - textos, perguntas ou respostas dos cartões;
@@ -115,6 +115,11 @@ regulares reenviam os 31 dias mais recentes e ampliam automaticamente o período
 de recuperação depois de muito tempo offline. Cada requisição contém totais
 absolutos de um intervalo de datas; assim, repeti-la não soma as mesmas revisões
 duas vezes.
+
+No Studyn, o dia começa à meia-noite no fuso do computador, independentemente
+da virada às 4h do Anki e do idioma da interface. Os horários dos últimos quatro
+dias permitem que as missões usem o fuso do servidor, inclusive em sincronizações
+atrasadas. Atualizar para 0.4.1 ou trocar de fuso recalcula até 730 dias do histórico.
 
 Esses intervalos e limites podem ser ajustados em `config.json`. Consulte
 [config.md](config.md) para conhecer todas as opções e

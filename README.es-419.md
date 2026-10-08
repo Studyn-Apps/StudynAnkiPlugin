@@ -41,7 +41,7 @@ tus tarjetas.
 
 ## Privacidad desde el diseño
 
-Solo se envían a Studyn estadísticas agregadas de estudio. El complemento
+Se envían a Studyn totales de estudio, la zona horaria de la computadora y horarios de repasos recientes. El complemento
 **nunca envía**:
 
 - textos, preguntas o respuestas de las tarjetas;
@@ -115,6 +115,12 @@ sincronizaciones habituales vuelven a enviar los 31 días más recientes y
 amplían automáticamente el periodo de recuperación después de mucho tiempo sin
 conexión. Cada solicitud contiene totales absolutos para un intervalo de fechas,
 por lo que repetirla no suma los mismos repasos dos veces.
+
+En Studyn, el día comienza a medianoche en la zona horaria de la computadora,
+independientemente del cambio a las 4h de Anki y del idioma. Los horarios de los
+últimos cuatro días permiten que las misiones usen la zona del servidor, incluso
+con sincronizaciones tardías. Actualizar a 0.4.1 o cambiar de zona recalcula hasta
+730 días del historial local.
 
 Estos intervalos y límites pueden ajustarse en `config.json`. Consulta
 [config.md](config.md) para conocer todas las opciones y
