@@ -149,6 +149,7 @@ TRANSLATIONS: Mapping[str, Mapping[str, str]] = {
         "api.error.rate_limited": "Too many requests. Please wait a moment and try again.",
         "api.error.payload_too_large": "The sync payload is too large.",
         "api.error.internal_server_error": "The Studyn server encountered an internal error.",
+        "api.error.incomplete_history": "Studyn did not accept the full sync. Please sync again.",
         "api.error.default": "Studyn API request failed (HTTP {status}).",
     },
     "pt-BR": {
@@ -289,6 +290,7 @@ TRANSLATIONS: Mapping[str, Mapping[str, str]] = {
         "api.error.rate_limited": "Muitas solicitações. Aguarde um momento e tente novamente.",
         "api.error.payload_too_large": "Os dados da sincronização são muito grandes.",
         "api.error.internal_server_error": "O servidor do Studyn encontrou um erro interno.",
+        "api.error.incomplete_history": "O Studyn não recebeu todos os dados. Sincronize novamente.",
         "api.error.default": "A solicitação à API do Studyn falhou (HTTP {status}).",
     },
     "es-419": {
@@ -429,6 +431,7 @@ TRANSLATIONS: Mapping[str, Mapping[str, str]] = {
         "api.error.rate_limited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
         "api.error.payload_too_large": "Los datos de sincronización son demasiado grandes.",
         "api.error.internal_server_error": "El servidor de Studyn encontró un error interno.",
+        "api.error.incomplete_history": "Studyn no recibió todos los datos. Vuelve a sincronizar.",
         "api.error.default": "La solicitud a la API de Studyn falló (HTTP {status}).",
     },
 }

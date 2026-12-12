@@ -5,8 +5,6 @@
   "automatic_updates": false,
   "check_for_updates": true,
   "day_starts_at_hour": 0,
-  "initial_sync_days": 365,
-  "max_sync_days": 730,
   "request_timeout_seconds": 15,
   "sync_days": 31,
   "sync_debounce_seconds": 60,

@@ -110,18 +110,21 @@ itens do menu.
 
 ## Como a sincronização funciona
 
-A primeira conexão envia os 365 dias de estudo anteriores. As sincronizações
-regulares reenviam os 31 dias mais recentes e ampliam automaticamente o período
-de recuperação depois de muito tempo offline. Cada requisição contém totais
-absolutos de um intervalo de datas; assim, repeti-la não soma as mesmas revisões
-duas vezes.
+Na primeira conexão, após atualizar para a versão 0.4.2 ou ao mudar de fuso,
+o add-on envia os totais diários desde a primeira revisão disponível no Anki
+Desktop. Cada envio cobre até 730 dias. Se o envio for interrompido, o add-on
+tenta recuperar o histórico de novo na próxima sincronização.
+
+Por padrão, as sincronizações regulares reenviam os últimos 31 dias. O intervalo
+aumenta quando você fica mais tempo offline. Cada envio substitui os totais do
+período, então repetir o envio não duplica as revisões.
 
 No Studyn, o dia começa à meia-noite no fuso do computador, independentemente
 da virada às 4h do Anki e do idioma da interface. Os horários dos últimos quatro
 dias permitem que as missões usem o fuso do servidor, inclusive em sincronizações
-atrasadas. Atualizar para 0.4.1 ou trocar de fuso recalcula até 730 dias do histórico.
+atrasadas.
 
-Esses intervalos e limites podem ser ajustados em `config.json`. Consulte
+O intervalo regular e os gatilhos de sincronização podem ser ajustados em `config.json`. Consulte
 [config.md](config.md) para conhecer todas as opções e
 [docs/API_CONTRACT.md](docs/API_CONTRACT.md) para ver o protocolo do backend.
 

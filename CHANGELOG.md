@@ -5,6 +5,22 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-12
+
+### Fixed
+
+- First sync now includes daily totals back to the oldest local review.
+  Existing profiles catch up on their first successful sync after updating.
+- Timezone changes and long offline periods can recover more than two years.
+  Each upload covers at most 730 days. Interrupted uploads retry on the next sync.
+- The add-on detects older history arriving from AnkiWeb after initial setup.
+
+### Changed
+
+- Retired `initial_sync_days` and `max_sync_days`. Regular syncs still default
+  to 31 days. Only the latest four days include individual review times.
+- Deploy the API with support for `historyOf` before distributing this version.
+
 ## [0.4.1] - 2026-10-08
 
 ### Fixed

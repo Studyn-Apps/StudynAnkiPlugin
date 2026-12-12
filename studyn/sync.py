@@ -99,6 +99,7 @@ class SyncManager:
             op=lambda col: collect_snapshot(
                 col,
                 days=days,
+                history_start=profile.get("historyStart"),
                 day_starts_at_hour=config.day_starts_at_hour,
             ),
             success=lambda snapshot: self._upload(
@@ -110,13 +111,13 @@ class SyncManager:
         )
         operation.failure(
             lambda error: self._finish_error(
-                profile_key, error, "sync.collect_failed"
+                profile_key, error, "sync.collect_failed", str(token)
             )
         ).run_in_background()
 
     def _effective_sync_days(
         self, profile: dict[str, Any], config: AddonConfig
-    ) -> int:
+    ) -> int | None:
         return effective_sync_days(profile, config)
 
     def _upload(
@@ -133,7 +134,7 @@ class SyncManager:
                 config.language,
             )
         except (TypeError, ValueError) as error:
-            self._finish_error(profile_key, error, "sync.prepare_failed")
+            self._finish_error(profile_key, error, "sync.prepare_failed", token)
             return
         sync_id = str(uuid.uuid4())
         operation = QueryOp(
@@ -145,14 +146,22 @@ class SyncManager:
                 day_starts_at_hour=config.day_starts_at_hour,
                 anki_version=self._anki_version,
             ),
-            success=lambda result: self._finish_success(profile_key, result, snapshot.time_zone),
+            success=lambda result: self._finish_success(profile_key, result, snapshot, token),
         )
         operation.failure(
-            lambda error: self._finish_error(profile_key, error, "sync.upload_failed")
+            lambda error: self._finish_error(profile_key, error, "sync.upload_failed", token)
         ).without_collection().run_in_background()
 
-    def _finish_success(self, profile_key: str, result: SyncResult, time_zone: str) -> None:
-        self._storage.set_sync_success(profile_key, result.synced_at, SCHEMA_VERSION, time_zone)
+    def _finish_success(
+        self, profile_key: str, result: SyncResult, snapshot: StatsSnapshot, token: str
+    ) -> None:
+        if self._storage.get_profile(profile_key).get("accessToken") != token:
+            self._finish()
+            return
+        self._storage.set_sync_success(
+            profile_key, result.synced_at, SCHEMA_VERSION, snapshot.time_zone,
+            snapshot.history_start,
+        )
         if self._manual_request:
             tooltip(
                 self._tr("sync.success", days=result.accepted_days),
@@ -161,8 +170,11 @@ class SyncManager:
         self._finish()
 
     def _finish_error(
-        self, profile_key: str, error: Exception, message_key: str
+        self, profile_key: str, error: Exception, message_key: str, token: str
     ) -> None:
+        if self._storage.get_profile(profile_key).get("accessToken") != token:
+            self._finish()
+            return
         message = str(error) or error.__class__.__name__
         connection_invalid = is_terminal_device_error(error)
         if connection_invalid:

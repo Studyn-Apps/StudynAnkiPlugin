@@ -26,8 +26,6 @@ class AddonConfig:
     automatic_updates: bool
     check_for_updates: bool
     day_starts_at_hour: int
-    initial_sync_days: int
-    max_sync_days: int
     request_timeout_seconds: int
     sync_days: int
     sync_debounce_seconds: int
@@ -37,8 +35,6 @@ class AddonConfig:
     @classmethod
     def from_dict(cls, raw: Dict[str, Any]) -> "AddonConfig":
         sync_days = _bounded_int(raw.get("sync_days"), 31, 1, 365)
-        initial_days = _bounded_int(raw.get("initial_sync_days"), 365, sync_days, 730)
-        max_days = _bounded_int(raw.get("max_sync_days"), 730, initial_days, 730)
         return cls(
             api_base_url=str(
                 raw.get("api_base_url") or "https://studyn.org/api/v1/anki"
@@ -49,8 +45,6 @@ class AddonConfig:
             check_for_updates=bool(raw.get("check_for_updates", True)),
             # Retained for old config files; Studyn uses calendar days.
             day_starts_at_hour=0,
-            initial_sync_days=initial_days,
-            max_sync_days=max_days,
             request_timeout_seconds=_bounded_int(
                 raw.get("request_timeout_seconds"), 15, 3, 60
             ),

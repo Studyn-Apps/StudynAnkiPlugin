@@ -1,4 +1,5 @@
 import unittest
+from datetime import date, timedelta
 from io import BytesIO
 from http.server import ThreadingHTTPServer
 from threading import Thread
@@ -47,6 +48,7 @@ class ApiTests(unittest.TestCase):
             hdrs=None,
             fp=response,
         )
+        self.addCleanup(error.close)
         client = ApiClient("https://studyn.org/api/v1/anki")
 
         with patch("studyn.api.urlopen", side_effect=error):
@@ -91,6 +93,61 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(payload["dayStartsAtHour"], 0)
         self.assertEqual(payload["timeZone"], "America/Sao_Paulo")
         self.assertEqual(payload["reviewTimeline"]["reviews"], [1786390000000])
+
+    def history_snapshot(self):
+        end = date(2026, 8, 10)
+        days = [DailyStats((end - timedelta(days=age)).isoformat(), 1, 1000, 0, 0, 1, 0)
+                for age in (2190, 730, 729, 365, 0)]
+        return StatsSnapshot(
+            range_start=days[0].date, range_end=end.isoformat(), days=days,
+            current_streak=1, lifetime_reviews=5, lifetime_review_time_ms=5000,
+            time_zone="UTC", review_range_start_ms=1786053600000,
+            review_range_end_ms=1786399200000, review_timestamps=[1786390000000],
+        )
+
+    def test_history_is_contiguous_and_only_current_batch_sends_review_times(self):
+        client = CapturingClient()
+        snapshot = self.history_snapshot()
+        batches = []
+
+        def capture(method, path, payload, token):
+            batches.append(payload)
+            return 200, {"acceptedDays": len(payload["days"]), "syncedAt": "sync-time"}
+
+        with patch.object(client, "_request", side_effect=capture):
+            result = client.sync("token", snapshot, "sync-id", 0, "test")
+        self.assertEqual(result.accepted_days, 5)
+        self.assertEqual([len(batch["days"]) for batch in batches], [3, 1, 0, 1])
+        self.assertEqual(len({batch["syncId"] for batch in batches}), 4)
+        self.assertNotIn("historyOf", batches[0])
+        self.assertIn("reviewTimeline", batches[0])
+        self.assertEqual(batches[-1]["range"]["start"], snapshot.range_start)
+        self.assertEqual(batches[0]["range"]["end"], snapshot.range_end)
+        for previous, batch in zip(batches, batches[1:]):
+            self.assertEqual(batch["historyOf"], "sync-id")
+            self.assertNotIn("reviewTimeline", batch)
+            self.assertEqual(batch["collectedAt"], batches[0]["collectedAt"])
+            self.assertEqual(date.fromisoformat(batch["range"]["end"]) + timedelta(days=1),
+                             date.fromisoformat(previous["range"]["start"]))
+
+    def test_incomplete_history_is_not_reported_as_success(self):
+        client = CapturingClient()
+        for response in [{"acceptedDays": 0}, {"acceptedDays": 1, "ignored": True}]:
+            with patch.object(client, "_request", side_effect=[
+                (200, {"acceptedDays": 3}), (200, response),
+            ]), self.assertRaises(ApiError):
+                client.sync("token", self.history_snapshot(), "sync-id", 0, "test")
+
+    def test_rate_limited_batch_retries_with_same_id(self):
+        client = CapturingClient()
+        with patch.object(client, "_request", side_effect=[
+            (200, {"acceptedDays": 3}), ApiError("limited", status=429),
+            (200, {"acceptedDays": 1}), (200, {"acceptedDays": 0}), (200, {"acceptedDays": 1}),
+        ]) as request, patch("studyn.api.time.sleep") as sleep:
+            result = client.sync("token", self.history_snapshot(), "sync-id", 0, "test")
+        self.assertEqual(result.accepted_days, 5)
+        self.assertEqual(request.call_args_list[1], request.call_args_list[2])
+        sleep.assert_called_once_with(61)
 
     def test_real_http_round_trip_against_mock_api(self) -> None:
         PAIRINGS.clear()

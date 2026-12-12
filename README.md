@@ -105,17 +105,19 @@ To override detection, open **Tools > Studyn > Language**, enter `auto`,
 
 ## How synchronization works
 
-The first connection uploads the previous 365 study days. Regular syncs resend
-the latest 31 days and automatically extend the recovery window after a longer
-offline period. Each payload contains absolute totals for a date range, making
-repeated requests idempotent instead of adding the same reviews twice.
+On first connection, after updating to 0.4.2 or after a timezone change, the
+add-on sends daily totals back to the oldest review in Anki Desktop. It sends
+up to 730 days per request and retries incomplete history on the next sync.
+
+Regular syncs resend the latest 31 days by default. They cover longer periods
+when you have been offline. Each request replaces the totals for its date
+range, so repeating it never counts the same reviews twice.
 
 Studyn days begin at midnight in your computer's timezone, independently of
 Anki's 4am rollover and interface language. The last four days of review times
-let Discord missions use the server's timezone, including late syncs. Updating
-to 0.4.1 or changing timezone rebuilds up to 730 days of local history.
+let Discord missions use the server's timezone, including late syncs.
 
-These ranges and synchronization thresholds can be adjusted in `config.json`.
+The regular sync window and thresholds can be adjusted in `config.json`.
 See [config.md](config.md) for every available option and
 [docs/API_CONTRACT.md](docs/API_CONTRACT.md) for the backend protocol.
 

@@ -24,6 +24,7 @@ def system_zone(name):
 class TimezoneTests(unittest.TestCase):
     def snapshot(self, now, reviews):
         db = SqliteDb()
+        self.addCleanup(db.connection.close)
         db.connection.executemany("INSERT INTO revlog VALUES (?, ?, ?)", [
             (int(value.timestamp() * 1000), 3, 1000) for value in reviews
         ])

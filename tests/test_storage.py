@@ -65,6 +65,17 @@ class StorageTests(unittest.TestCase):
                 invalidated_at,
             )
 
+    def test_only_success_records_history_and_repairing_resets_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            storage = LocalStorage(Path(directory))
+            storage.save_token("key", "token", "one")
+            storage.set_sync_error("key", "interrupted")
+            self.assertNotIn("historyStart", storage.get_profile("key"))
+            storage.set_sync_success("key", "2026-08-10T12:00:00Z", 2, "UTC", "2018-08-10")
+            self.assertEqual(storage.get_profile("key")["historyStart"], "2018-08-10")
+            storage.save_token("key", "other", "two")
+            self.assertNotIn("historyStart", storage.get_profile("key"))
+
     def test_update_state_does_not_modify_profile_credentials(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             storage = LocalStorage(Path(directory))

@@ -44,6 +44,7 @@ class StatsSnapshot:
     review_range_start_ms: int
     review_range_end_ms: int
     review_timestamps: List[int]
+    history_start: Optional[str] = None
 
     def to_payload(self) -> Dict[str, Any]:
         return {

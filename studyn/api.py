@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 import platform
 import time
-from datetime import datetime, timezone
+import uuid
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, Optional, Tuple
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin
@@ -14,7 +15,10 @@ from .models import PairingSession, StatsSnapshot, SyncResult, TokenResult
 from .version import ADDON_VERSION, SCHEMA_VERSION
 
 
+MAX_BATCH_DAYS = 730
+
 API_ERROR_KEYS = {
+    "stale_history": "api.error.incomplete_history",
     "authorization_pending": "api.error.authorization_pending",
     "slow_down": "api.error.slow_down",
     "expired_token": "api.error.expired_token",
@@ -199,13 +203,42 @@ class ApiClient:
             "ankiVersion": anki_version,
             **snapshot.to_payload(),
         }
-        _, body = self._request("POST", "sync", payload, access_token)
-        return SyncResult(
-            accepted_days=max(0, int(body.get("acceptedDays", len(snapshot.days)))),
-            synced_at=str(
-                body.get("syncedAt") or datetime.now(timezone.utc).isoformat()
-            ),
-        )
+        first = date.fromisoformat(snapshot.range_start)
+        end = date.fromisoformat(snapshot.range_end)
+        accepted = 0
+        synced_at = None
+        while end >= first:
+            start = max(first, end - timedelta(days=MAX_BATCH_DAYS - 1))
+            lower, upper = start.isoformat(), end.isoformat()
+            batch = {
+                **payload,
+                "range": {"start": lower, "end": upper},
+                "days": [day for day in payload["days"] if lower <= day["date"] <= upper],
+            }
+            if synced_at is not None:
+                batch["syncId"] = str(uuid.uuid4())
+                batch["historyOf"] = sync_id
+                del batch["reviewTimeline"]
+
+            try:
+                _, body = self._request("POST", "sync", batch, access_token)
+            except ApiError as error:
+                if error.status != 429 or synced_at is None:
+                    raise
+                # A very long history can exceed the device's 10 requests/minute.
+                # This runs in the upload worker, never on Anki's UI thread.
+                time.sleep(61)
+                _, body = self._request("POST", "sync", batch, access_token)
+
+            if body.get("acceptedDays") != len(batch["days"]) or body.get("ignored"):
+                raise ApiError(self._tr("api.error.incomplete_history"), retryable=True)
+            accepted += len(batch["days"])
+            synced_at = synced_at or body.get("syncedAt") or datetime.now(timezone.utc).isoformat()
+            end = start - timedelta(days=1)
+
+        if synced_at is None:
+            raise ValueError("Invalid sync range")
+        return SyncResult(accepted_days=accepted, synced_at=synced_at)
 
     def revoke_device(self, access_token: str, device_id: str) -> None:
         self._request(
